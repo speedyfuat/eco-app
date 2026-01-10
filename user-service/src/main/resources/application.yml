@@ -158,16 +158,16 @@ spring:
     host: redis
   rabbitmq:
     host: rabbitmq
-
-eureka:
-  client:
-    service-url:
-      defaultZone: http://discovery-service:8761/eureka/
   jpa:
     hibernate:
       ddl-auto: update
   liquibase:
     enabled: false
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://discovery-service:8761/eureka/
 
 ---
 spring:

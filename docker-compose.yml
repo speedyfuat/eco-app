@@ -8,6 +8,11 @@ services:
       - "8761:8761"
     networks:
       - ecochain-network
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:8761/actuator/health" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
 
   config-server:
     build:
@@ -33,11 +38,22 @@ services:
     environment:
       - SPRING_PROFILES_ACTIVE=docker
       - EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE=http://discovery-service:8761/eureka/
+    volumes:
+      - ./api-gateway/src/main/resources/application.yml:/app/config/application.yml
     depends_on:
-      - discovery-service
-      - redis
+      discovery-service:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      keycloak:
+        condition: service_started
     networks:
       - ecochain-network
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:8080/actuator/health" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
 
   auth-service:
     build:
@@ -53,9 +69,12 @@ services:
       - SPRING_DATASOURCE_PASSWORD=ecochain123
       - KEYCLOAK_SERVER_URL=http://keycloak:8080
     depends_on:
-      - discovery-service
-      - postgres
-      - keycloak
+      discovery-service:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      keycloak:
+        condition: service_started
     networks:
       - ecochain-network
 
@@ -72,10 +91,17 @@ services:
       - SPRING_DATASOURCE_USERNAME=ecochain
       - SPRING_DATASOURCE_PASSWORD=ecochain123
     depends_on:
-      - discovery-service
-      - postgres
+      discovery-service:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
     networks:
       - ecochain-network
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:8082/actuator/health" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
 
   calculation-service:
     build:
@@ -90,11 +116,19 @@ services:
       - SPRING_DATASOURCE_USERNAME=ecochain
       - SPRING_DATASOURCE_PASSWORD=ecochain123
     depends_on:
-      - discovery-service
-      - postgres
-      - rabbitmq
+      discovery-service:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
     networks:
       - ecochain-network
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:8083/actuator/health" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
 
   emission-factor-service:
     build:
@@ -107,10 +141,17 @@ services:
       - EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE=http://discovery-service:8761/eureka/
       - SPRING_DATA_MONGODB_URI=mongodb://ecochain:ecochain123@mongodb:27017/ecochain_emission_factors?authSource=admin
     depends_on:
-      - discovery-service
-      - mongodb
+      discovery-service:
+        condition: service_healthy
+      mongodb:
+        condition: service_healthy
     networks:
       - ecochain-network
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:8084/actuator/health" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
 
   reporting-service:
     build:
@@ -125,10 +166,17 @@ services:
       - SPRING_DATASOURCE_USERNAME=ecochain
       - SPRING_DATASOURCE_PASSWORD=ecochain123
     depends_on:
-      - discovery-service
-      - postgres
+      discovery-service:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
     networks:
       - ecochain-network
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:8085/actuator/health" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
 
   # Databases
   postgres:
@@ -217,14 +265,10 @@ services:
       - ./keycloak:/opt/keycloak/data/import
     command: [ "start-dev", "--http-port=8080", "--import-realm" ]
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
     networks:
       - ecochain-network
-    healthcheck:
-      test: [ "CMD", "curl", "-f", "http://localhost:8080/health/ready" ]
-      interval: 30s
-      timeout: 10s
-      retries: 3
 
   # Observability
   zipkin:
