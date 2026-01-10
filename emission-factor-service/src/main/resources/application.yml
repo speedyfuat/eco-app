@@ -8,6 +8,13 @@ spring:
       - org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration
       - org.springframework.boot.autoconfigure.batch.BatchAutoConfiguration
 
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://keycloak:8080/realms/ecochain
+          jwk-set-uri: http://keycloak:8080/realms/ecochain/protocol/openid-connect/certs
+
   # MongoDB Configuration
   data:
     mongodb:
@@ -17,7 +24,7 @@ spring:
 
   # Redis Configuration
   redis:
-    host: ${SPRING_REDIS_HOST:localhost}
+    host: ${SPRING_REDIS_HOST:redis}
     port: ${SPRING_REDIS_PORT:6379}
     password: ${SPRING_REDIS_PASSWORD:}
     timeout: 2000ms
@@ -64,8 +71,7 @@ eureka:
 
 server:
   port: 8084
-  servlet:
-    context-path: /api/emission-factors
+
 
 management:
   endpoints:

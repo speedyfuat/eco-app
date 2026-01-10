@@ -36,12 +36,22 @@ public class KeycloakService {
     @Value("${keycloak.admin-password}")
     private String adminPassword;
 
+    private String adminToken;
+    private long tokenExpirationTime;
+
+    private String serviceAccountToken;
+    private long serviceAccountTokenExpirationTime;
+
     private RestTemplate restTemplate = new RestTemplate();
 
     public KeycloakService() {
     }
 
-    private String getAdminToken() {
+    private synchronized String getAdminToken() {
+        if (adminToken != null && System.currentTimeMillis() < tokenExpirationTime) {
+            return adminToken;
+        }
+
         String tokenEndpoint = serverUrl + "/realms/master/protocol/openid-connect/token";
 
         MultiValueMap<String, String> formData = new LinkedMultiValueMap<>();
@@ -57,9 +67,41 @@ public class KeycloakService {
         ResponseEntity<Map> response = restTemplate.postForEntity(tokenEndpoint, request, Map.class);
 
         if (response.getStatusCode() == HttpStatus.OK && response.getBody() != null) {
-            return (String) response.getBody().get("access_token");
+            adminToken = (String) response.getBody().get("access_token");
+            Integer expiresIn = (Integer) response.getBody().get("expires_in");
+            // Set expiration to 80% of actual life to be safe
+            tokenExpirationTime = System.currentTimeMillis() + (expiresIn * 800L);
+            return adminToken;
         }
         throw new RuntimeException("Failed to obtain admin token from Keycloak");
+    }
+
+    private synchronized String getServiceAccountToken() {
+        if (serviceAccountToken != null && System.currentTimeMillis() < serviceAccountTokenExpirationTime) {
+            return serviceAccountToken;
+        }
+
+        String tokenEndpoint = serverUrl + "/realms/" + realm + "/protocol/openid-connect/token";
+
+        MultiValueMap<String, String> formData = new LinkedMultiValueMap<>();
+        formData.add("grant_type", "client_credentials");
+        formData.add("client_id", clientId);
+        formData.add("client_secret", clientSecret);
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
+
+        HttpEntity<MultiValueMap<String, String>> request = new HttpEntity<>(formData, headers);
+        ResponseEntity<Map> response = restTemplate.postForEntity(tokenEndpoint, request, Map.class);
+
+        if (response.getStatusCode() == HttpStatus.OK && response.getBody() != null) {
+            serviceAccountToken = (String) response.getBody().get("access_token");
+            Integer expiresIn = (Integer) response.getBody().get("expires_in");
+            // Set expiration to 80% of actual life to be safe
+            serviceAccountTokenExpirationTime = System.currentTimeMillis() + (expiresIn * 800L);
+            return serviceAccountToken;
+        }
+        throw new RuntimeException("Failed to obtain service account token from Keycloak");
     }
 
     public LoginResponse login(LoginRequest loginRequest) {
@@ -150,9 +192,9 @@ public class KeycloakService {
             try {
                 createUserInUserService(registerRequest, userId);
             } catch (Exception e) {
-                // Log but don't fail the registration response for now, or maybe we should?
-                // For now, let's print stack trace
-                e.printStackTrace();
+                // COMPENSATION TRANSACTION: Rollback Keycloak user creation
+                deleteUserInKeycloak(userId);
+                throw new RuntimeException("Registration failed: Could not create user profile. " + e.getMessage());
             }
 
             return new RegisterResponse(
@@ -164,6 +206,7 @@ public class KeycloakService {
     }
 
     private void createUserInUserService(RegisterRequest registerRequest, String keycloakId) {
+        // Use service name from Eureka/Docker DNS
         String userServiceUrl = "http://user-service:8082/api/users/profile";
 
         Map<String, String> request = new HashMap<>();
@@ -175,8 +218,28 @@ public class KeycloakService {
 
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
+        // Secure call with Service Account Token (Realm: Ecochain) - Fixes Issuer
+        // Mismatch
+        headers.setBearerAuth(getServiceAccountToken());
 
         HttpEntity<Map<String, String>> entity = new HttpEntity<>(request, headers);
         restTemplate.postForEntity(userServiceUrl, entity, Void.class);
+    }
+
+    private void deleteUserInKeycloak(String userId) {
+        try {
+            String adminToken = getAdminToken();
+            String userEndpoint = serverUrl + "/admin/realms/" + realm + "/users/" + userId;
+
+            HttpHeaders headers = new HttpHeaders();
+            headers.setBearerAuth(adminToken);
+
+            HttpEntity<Void> request = new HttpEntity<>(headers);
+            restTemplate.exchange(userEndpoint, HttpMethod.DELETE, request, Void.class);
+        } catch (Exception e) {
+            // CRITICAL: Log this error. This creates a data inconsistency that needs manual
+            // intervention.
+            System.err.println("FAILED TO ROLLBACK USER: " + userId + ". Error: " + e.getMessage());
+        }
     }
 }

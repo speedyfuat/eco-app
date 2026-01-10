@@ -47,7 +47,7 @@ spring:
           predicates:
             - Path=/api/emission-factors/**
           filters:
-            - RewritePath=/api/emission-factors/(?<segment>.*), /api/factors/${segment}
+            - RewritePath=/api/emission-factors(?<segment>/?.*), /api/factors${segment}
         
         - id: reporting-service
           uri: lb://reporting-service
@@ -119,5 +119,8 @@ management:
 
 logging:
   level:
+
     org.springframework.cloud.gateway: DEBUG
     org.springframework.web.reactive: DEBUG
+    org.springframework.security: DEBUG
+    org.springframework.security.oauth2: DEBUG

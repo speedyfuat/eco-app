@@ -19,30 +19,23 @@ public class UserController {
 
     @GetMapping
     public ResponseEntity<UserProfileResponse> getProfile(
-            @RequestHeader(value = "X-User-Id", required = false) String userId) {
-        if (userId == null) {
-            // Fallback or demo mode if no header (e.g. keycloak token parsing not
-            // implemented yet in gateway)
-            // But checking proposal, it says "RETRIEVE authenticated user".
-            // I'll throw 401 or similar if missing, but for now lets error.
-            throw new RuntimeException("User not authenticated");
-        }
+            @org.springframework.security.core.annotation.AuthenticationPrincipal org.springframework.security.oauth2.jwt.Jwt principal) {
+        String userId = principal.getSubject();
         return ResponseEntity.ok(userService.getUserProfile(userId));
     }
 
     @PutMapping
     public ResponseEntity<UserProfileResponse> updateProfile(
-            @RequestHeader(value = "X-User-Id", required = false) String userId,
+            @org.springframework.security.core.annotation.AuthenticationPrincipal org.springframework.security.oauth2.jwt.Jwt principal,
             @RequestBody UpdateProfileRequest request) {
-        if (userId == null) {
-            throw new RuntimeException("User not authenticated");
-        }
+        String userId = principal.getSubject();
         return ResponseEntity.ok(userService.updateUserProfile(userId, request));
     }
 
     @PostMapping
     public ResponseEntity<UserProfileResponse> createUser(
             @RequestBody com.ecochain.user.dto.CreateUserRequest request) {
+        // This endpoint should only be called by Auth Service with a valid token
         return ResponseEntity.status(201).body(userService.createUser(request));
     }
 }

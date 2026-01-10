@@ -38,6 +38,8 @@ services:
     environment:
       - SPRING_PROFILES_ACTIVE=docker
       - EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE=http://discovery-service:8761/eureka/
+      - SPRING_DATA_REDIS_HOST=redis
+      - SPRING_DATA_REDIS_PORT=6379
     volumes:
       - ./api-gateway/src/main/resources/application.yml:/app/config/application.yml
     depends_on:
@@ -59,14 +61,14 @@ services:
     build:
       context: .
       dockerfile: auth-service/Dockerfile
-    ports:
-      - "8081:8081"
+    # ports:  <-- REMOVED TO PREVENT DIRECT ACCESS
+    #   - "8081:8081"
     environment:
       - SPRING_PROFILES_ACTIVE=docker
       - EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE=http://discovery-service:8761/eureka/
       - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/ecochain_auth
-      - SPRING_DATASOURCE_USERNAME=ecochain
-      - SPRING_DATASOURCE_PASSWORD=ecochain123
+      - SPRING_DATASOURCE_USERNAME=${EC_DB_USER}
+      - SPRING_DATASOURCE_PASSWORD=${EC_DB_PASSWORD}
       - KEYCLOAK_SERVER_URL=http://keycloak:8080
     depends_on:
       discovery-service:
@@ -82,14 +84,15 @@ services:
     build:
       context: .
       dockerfile: user-service/Dockerfile
-    ports:
-      - "8082:8082"
+    # ports:  <-- REMOVED TO PREVENT DIRECT ACCESS
+    #   - "8082:8082"
     environment:
       - SPRING_PROFILES_ACTIVE=docker
       - EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE=http://discovery-service:8761/eureka/
       - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/ecochain_users
-      - SPRING_DATASOURCE_USERNAME=ecochain
-      - SPRING_DATASOURCE_PASSWORD=ecochain123
+      - SPRING_DATASOURCE_USERNAME=${EC_DB_USER}
+      - SPRING_DATASOURCE_PASSWORD=${EC_DB_PASSWORD}
+      - KEYCLOAK_SERVER_URL=http://keycloak:8080
     depends_on:
       discovery-service:
         condition: service_healthy
@@ -107,14 +110,14 @@ services:
     build:
       context: .
       dockerfile: calculation-service/Dockerfile
-    ports:
-      - "8083:8083"
+    # ports:  <-- REMOVED TO PREVENT DIRECT ACCESS
+    #   - "8083:8083"
     environment:
       - SPRING_PROFILES_ACTIVE=docker
       - EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE=http://discovery-service:8761/eureka/
       - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/ecochain
-      - SPRING_DATASOURCE_USERNAME=ecochain
-      - SPRING_DATASOURCE_PASSWORD=ecochain123
+      - SPRING_DATASOURCE_USERNAME=${EC_DB_USER}
+      - SPRING_DATASOURCE_PASSWORD=${EC_DB_PASSWORD}
     depends_on:
       discovery-service:
         condition: service_healthy
@@ -134,12 +137,15 @@ services:
     build:
       context: .
       dockerfile: emission-factor-service/Dockerfile
-    ports:
-      - "8084:8084"
+    # ports:  <-- REMOVED TO PREVENT DIRECT ACCESS
+    #   - "8084:8084"
     environment:
       - SPRING_PROFILES_ACTIVE=docker
       - EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE=http://discovery-service:8761/eureka/
-      - SPRING_DATA_MONGODB_URI=mongodb://ecochain:ecochain123@mongodb:27017/ecochain_emission_factors?authSource=admin
+      - SPRING_CLOUD_CONFIG_ENABLED=false
+      - SPRING_REDIS_HOST=redis
+      - SPRING_DATA_REDIS_HOST=redis
+      - SPRING_DATA_MONGODB_URI=mongodb://${EC_DB_USER}:${EC_DB_PASSWORD}@mongodb:27017/ecochain_emission_factors?authSource=admin
     depends_on:
       discovery-service:
         condition: service_healthy
@@ -157,14 +163,14 @@ services:
     build:
       context: .
       dockerfile: reporting-service/Dockerfile
-    ports:
-      - "8085:8085"
+    # ports:  <-- REMOVED TO PREVENT DIRECT ACCESS
+    #   - "8085:8085"
     environment:
       - SPRING_PROFILES_ACTIVE=docker
       - EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE=http://discovery-service:8761/eureka/
       - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/ecochain
-      - SPRING_DATASOURCE_USERNAME=ecochain
-      - SPRING_DATASOURCE_PASSWORD=ecochain123
+      - SPRING_DATASOURCE_USERNAME=${EC_DB_USER}
+      - SPRING_DATASOURCE_PASSWORD=${EC_DB_PASSWORD}
     depends_on:
       discovery-service:
         condition: service_healthy
@@ -183,8 +189,8 @@ services:
     image: postgres:15-alpine
     environment:
       - POSTGRES_DB=ecochain
-      - POSTGRES_USER=ecochain
-      - POSTGRES_PASSWORD=ecochain123
+      - POSTGRES_USER=${EC_DB_USER}
+      - POSTGRES_PASSWORD=${EC_DB_PASSWORD}
     ports:
       - "5432:5432"
     volumes:
@@ -193,7 +199,7 @@ services:
     networks:
       - ecochain-network
     healthcheck:
-      test: [ "CMD-SHELL", "pg_isready -U ecochain" ]
+      test: [ "CMD-SHELL", "pg_isready -U ${EC_DB_USER}" ]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -201,8 +207,8 @@ services:
   mongodb:
     image: mongo:7.0
     environment:
-      - MONGO_INITDB_ROOT_USERNAME=ecochain
-      - MONGO_INITDB_ROOT_PASSWORD=ecochain123
+      - MONGO_INITDB_ROOT_USERNAME=${EC_DB_USER}
+      - MONGO_INITDB_ROOT_PASSWORD=${EC_DB_PASSWORD}
       - MONGO_INITDB_DATABASE=ecochain_emission_factors
     ports:
       - "27017:27017"
@@ -234,11 +240,11 @@ services:
   rabbitmq:
     image: rabbitmq:3.12-management-alpine
     environment:
-      - RABBITMQ_DEFAULT_USER=ecochain
-      - RABBITMQ_DEFAULT_PASS=ecochain123
-    ports:
-      - "5672:5672"
-      - "15672:15672"
+      - RABBITMQ_DEFAULT_USER=${EC_DB_USER}
+      - RABBITMQ_DEFAULT_PASS=${EC_DB_PASSWORD}
+    # ports:
+    #   - "5672:5672"
+    #   - "15672:15672"
     volumes:
       - rabbitmq_data:/var/lib/rabbitmq
     networks:
@@ -254,11 +260,11 @@ services:
     image: quay.io/keycloak/keycloak:23.0
     environment:
       - KEYCLOAK_ADMIN=admin
-      - KEYCLOAK_ADMIN_PASSWORD=admin123
+      - KEYCLOAK_ADMIN_PASSWORD=admin123 # Keycloak Admin can stay different or use specialized env var
       - KC_DB=postgres
       - KC_DB_URL=jdbc:postgresql://postgres:5432/keycloak
-      - KC_DB_USERNAME=ecochain
-      - KC_DB_PASSWORD=ecochain123
+      - KC_DB_USERNAME=${EC_DB_USER}
+      - KC_DB_PASSWORD=${EC_DB_PASSWORD}
     ports:
       - "8180:8080"
     volumes:

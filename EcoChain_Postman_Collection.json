@@ -168,13 +168,13 @@
                         "method": "GET",
                         "header": [],
                         "url": {
-                            "raw": "{{base_url}}/api/factors?region=US&category=Transport",
+                            "raw": "{{base_url}}/api/emission-factors?region=US&category=Transport",
                             "host": [
                                 "{{base_url}}"
                             ],
                             "path": [
                                 "api",
-                                "factors"
+                                "emission-factors"
                             ],
                             "query": [
                                 {
@@ -196,13 +196,13 @@
                         "method": "GET",
                         "header": [],
                         "url": {
-                            "raw": "{{base_url}}/api/factors/{{factor_id}}",
+                            "raw": "{{base_url}}/api/emission-factors/{{factor_id}}",
                             "host": [
                                 "{{base_url}}"
                             ],
                             "path": [
                                 "api",
-                                "factors",
+                                "emission-factors",
                                 "{{factor_id}}"
                             ]
                         }
@@ -224,13 +224,13 @@
                             }
                         },
                         "url": {
-                            "raw": "{{base_url}}/api/factors",
+                            "raw": "{{base_url}}/api/emission-factors",
                             "host": [
                                 "{{base_url}}"
                             ],
                             "path": [
                                 "api",
-                                "factors"
+                                "emission-factors"
                             ]
                         }
                     },
@@ -256,14 +256,13 @@
                             }
                         },
                         "url": {
-                            "raw": "{{base_url}}/api/v1/calculate/logistics",
+                            "raw": "{{base_url}}/api/calculations/logistics",
                             "host": [
                                 "{{base_url}}"
                             ],
                             "path": [
                                 "api",
-                                "v1",
-                                "calculate",
+                                "calculations",
                                 "logistics"
                             ]
                         }
@@ -285,14 +284,13 @@
                             }
                         },
                         "url": {
-                            "raw": "{{base_url}}/api/v1/calculate/energy",
+                            "raw": "{{base_url}}/api/calculations/energy",
                             "host": [
                                 "{{base_url}}"
                             ],
                             "path": [
                                 "api",
-                                "v1",
-                                "calculate",
+                                "calculations",
                                 "energy"
                             ]
                         }
@@ -314,14 +312,13 @@
                             }
                         },
                         "url": {
-                            "raw": "{{base_url}}/api/v1/calculate/procurement",
+                            "raw": "{{base_url}}/api/calculations/procurement",
                             "host": [
                                 "{{base_url}}"
                             ],
                             "path": [
                                 "api",
-                                "v1",
-                                "calculate",
+                                "calculations",
                                 "procurement"
                             ]
                         }
@@ -343,14 +340,13 @@
                             }
                         },
                         "url": {
-                            "raw": "{{base_url}}/api/v1/calculate/spend",
+                            "raw": "{{base_url}}/api/calculations/spend",
                             "host": [
                                 "{{base_url}}"
                             ],
                             "path": [
                                 "api",
-                                "v1",
-                                "calculate",
+                                "calculations",
                                 "spend"
                             ]
                         }
@@ -372,14 +368,13 @@
                             }
                         },
                         "url": {
-                            "raw": "{{base_url}}/api/v1/calculate/batch",
+                            "raw": "{{base_url}}/api/calculations/batch",
                             "host": [
                                 "{{base_url}}"
                             ],
                             "path": [
                                 "api",
-                                "v1",
-                                "calculate",
+                                "calculations",
                                 "batch"
                             ]
                         }
@@ -406,11 +401,13 @@
                             }
                         },
                         "url": {
-                            "raw": "{{base_url}}/api/projects",
+                            "raw": "{{base_url}}/api/reports/api/projects",
                             "host": [
                                 "{{base_url}}"
                             ],
                             "path": [
+                                "api",
+                                "reports",
                                 "api",
                                 "projects"
                             ]
@@ -433,11 +430,13 @@
                             }
                         },
                         "url": {
-                            "raw": "{{base_url}}/api/projects/{{project_id}}/logs",
+                            "raw": "{{base_url}}/api/reports/api/projects/{{project_id}}/logs",
                             "host": [
                                 "{{base_url}}"
                             ],
                             "path": [
+                                "api",
+                                "reports",
                                 "api",
                                 "projects",
                                 "{{project_id}}",
@@ -453,11 +452,13 @@
                         "method": "GET",
                         "header": [],
                         "url": {
-                            "raw": "{{base_url}}/api/projects/{{project_id}}/stats",
+                            "raw": "{{base_url}}/api/reports/api/projects/{{project_id}}/stats",
                             "host": [
                                 "{{base_url}}"
                             ],
                             "path": [
+                                "api",
+                                "reports",
                                 "api",
                                 "projects",
                                 "{{project_id}}",
@@ -473,11 +474,13 @@
                         "method": "GET",
                         "header": [],
                         "url": {
-                            "raw": "{{base_url}}/api/reports/export?projectId={{project_id}}&format=csv",
+                            "raw": "{{base_url}}/api/reports/api/reports/export?projectId={{project_id}}&format=csv",
                             "host": [
                                 "{{base_url}}"
                             ],
                             "path": [
+                                "api",
+                                "reports",
                                 "api",
                                 "reports",
                                 "export"

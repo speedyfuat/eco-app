@@ -52,6 +52,10 @@ echo "Removing old images..."
 "$DOCKER_CMD" image prune -af --filter label=project=eco-app
 
 echo ""
+# Export Secrets (In production these should come from a secure vault)
+export EC_DB_USER=ecochain
+export EC_DB_PASSWORD=ecochain123
+
 echo "Starting infrastructure and services with Docker Compose..."
 "$DOCKER_CMD" compose up --build -d
 
@@ -68,8 +72,8 @@ echo "Access the services at:"
 echo " - API Gateway:      http://localhost:8080"
 echo " - Eureka Discovery: http://localhost:8761"
 echo " - Keycloak Auth:    http://localhost:8180"
-echo " - RabbitMQ Admin:   http://localhost:15672 (user: ecochain / pass: ecochain123)"
 echo " - Zipkin Tracing:   http://localhost:9411"
+# RabbitMQ is now internal only
 echo ""
 echo "To stop the application, run:"
 echo "  ./docker-compose down"
