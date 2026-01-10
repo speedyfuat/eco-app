@@ -34,8 +34,6 @@ spring:
           uri: lb://user-service
           predicates:
             - Path=/api/users/**
-          filters:
-            - StripPrefix=2
         
         - id: calculation-service
           uri: lb://ecochain-calculation-service

@@ -34,8 +34,28 @@ public class GatewayConfig {
                         .pathMatchers("/actuator/**", "/eureka/**").permitAll()
                         .anyExchange().authenticated())
                 .oauth2ResourceServer(oauth2 -> oauth2
-                        .jwt(jwt -> jwt.jwkSetUri("http://keycloak:8080/realms/ecochain/protocol/openid-connect/certs")))
+                        .jwt(jwt -> jwt
+                                .jwkSetUri("http://keycloak:8080/realms/ecochain/protocol/openid-connect/certs")))
                 .build();
+    }
+
+    @Bean
+    public org.springframework.cloud.gateway.filter.GlobalFilter tokenRelayFilter() {
+        return (exchange, chain) -> exchange.getPrincipal()
+                .map(principal -> {
+                    if (principal instanceof org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken) {
+                        org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken jwtToken = (org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken) principal;
+                        String subject = jwtToken.getToken().getSubject();
+                        org.springframework.http.server.reactive.ServerHttpRequest request = exchange.getRequest()
+                                .mutate()
+                                .header("X-User-Id", subject)
+                                .build();
+                        return exchange.mutate().request(request).build();
+                    }
+                    return exchange;
+                })
+                .flatMap(chain::filter)
+                .switchIfEmpty(chain.filter(exchange));
     }
 
     @Bean

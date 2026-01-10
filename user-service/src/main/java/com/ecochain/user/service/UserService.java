@@ -28,7 +28,13 @@ public class UserService {
         }
 
         if (user == null) {
-            user = userRepository.findByUsername(userId).orElseThrow(() -> new RuntimeException("User not found"));
+            // Try by Username
+            user = userRepository.findByUsername(userId).orElse(null);
+        }
+
+        if (user == null) {
+            // Try by Keycloak ID
+            user = userRepository.findByKeycloakId(userId).orElseThrow(() -> new RuntimeException("User not found"));
         }
 
         return mapToProfileResponse(user);
@@ -64,6 +70,31 @@ public class UserService {
                     + (user.getLastName() != null ? user.getLastName() : ""));
             user.setFullName(user.getFullName().trim());
         }
+
+        user = userRepository.save(user);
+        return mapToProfileResponse(user);
+    }
+
+    @Transactional
+    public UserProfileResponse createUser(com.ecochain.user.dto.CreateUserRequest request) {
+        if (userRepository.existsByUsername(request.getUsername())) {
+            throw new RuntimeException("Username already exists");
+        }
+        if (userRepository.existsByEmail(request.getEmail())) {
+            throw new RuntimeException("Email already exists");
+        }
+
+        User user = User.builder()
+                .username(request.getUsername())
+                .email(request.getEmail())
+                .firstName(request.getFirstName())
+                .lastName(request.getLastName())
+                .keycloakId(request.getKeycloakId()) // Important
+                // .role(User.UserRole.valueOf(request.getRole())) // If passed
+                .status(User.UserStatus.ACTIVE)
+                .build();
+
+        // Handle organization if needed (omitted for brevity unless required)
 
         user = userRepository.save(user);
         return mapToProfileResponse(user);

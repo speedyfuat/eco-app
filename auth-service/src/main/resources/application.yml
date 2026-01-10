@@ -17,7 +17,7 @@ keycloak:
   client-id: ecochain-backend
   client-secret: ecochain-backend-secret-key
   admin-username: admin
-  admin-password: admin
+  admin-password: admin123
 
 server:
   port: 8081
@@ -45,4 +45,5 @@ eureka:
       defaultZone: http://discovery-service:8761/eureka/
 
 keycloak:
-  server-url: http://keycloak:8180
+  server-url: http://keycloak:8080
+  admin-password: admin123

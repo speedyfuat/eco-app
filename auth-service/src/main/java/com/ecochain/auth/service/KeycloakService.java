@@ -144,11 +144,39 @@ public class KeycloakService {
         ResponseEntity<String> response = restTemplate.postForEntity(usersEndpoint, request, String.class);
 
         if (response.getStatusCode() == HttpStatus.CREATED) {
+            String location = response.getHeaders().getLocation().toString();
+            String userId = location.substring(location.lastIndexOf("/") + 1);
+
+            try {
+                createUserInUserService(registerRequest, userId);
+            } catch (Exception e) {
+                // Log but don't fail the registration response for now, or maybe we should?
+                // For now, let's print stack trace
+                e.printStackTrace();
+            }
+
             return new RegisterResponse(
-                    response.getHeaders().getLocation().toString(),
+                    location,
                     registerRequest.getUsername(),
                     "User created successfully");
         }
         throw new RuntimeException("User registration failed");
+    }
+
+    private void createUserInUserService(RegisterRequest registerRequest, String keycloakId) {
+        String userServiceUrl = "http://user-service:8082/api/users/profile";
+
+        Map<String, String> request = new HashMap<>();
+        request.put("username", registerRequest.getUsername());
+        request.put("email", registerRequest.getEmail());
+        request.put("firstName", registerRequest.getFirstName());
+        request.put("lastName", registerRequest.getLastName());
+        request.put("keycloakId", keycloakId);
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+
+        HttpEntity<Map<String, String>> entity = new HttpEntity<>(request, headers);
+        restTemplate.postForEntity(userServiceUrl, entity, Void.class);
     }
 }

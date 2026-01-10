@@ -39,4 +39,10 @@ public class UserController {
         }
         return ResponseEntity.ok(userService.updateUserProfile(userId, request));
     }
+
+    @PostMapping
+    public ResponseEntity<UserProfileResponse> createUser(
+            @RequestBody com.ecochain.user.dto.CreateUserRequest request) {
+        return ResponseEntity.status(201).body(userService.createUser(request));
+    }
 }

@@ -16,7 +16,7 @@
                         "header": [],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n  \"username\": \"testuser\",\n  \"password\": \"password123\",\n  \"email\": \"test@ecochain.com\",\n  \"role\": \"USER\"\n}",
+                            "raw": "{\n  \"username\": \"testuser_final\",\n  \"password\": \"Password123!\",\n  \"email\": \"test_final@ecochain.com\",\n  \"firstName\": \"Final\",\n  \"lastName\": \"User\"\n}",
                             "options": {
                                 "raw": {
                                     "language": "json"
@@ -56,7 +56,7 @@
                         "header": [],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n  \"username\": \"testuser\",\n  \"password\": \"password123\"\n}",
+                            "raw": "{\n  \"username\": \"testuser_final\",\n  \"password\": \"Password123!\"\n}",
                             "options": {
                                 "raw": {
                                     "language": "json"
