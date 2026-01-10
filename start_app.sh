@@ -1,0 +1,62 @@
+#!/bin/bash
+
+# Export PATH at the very beginning to ensure tools are found
+export PATH="/Applications/Docker.app/Contents/Resources/bin:/usr/local/bin:/opt/homebrew/opt/openjdk@17/bin:$PATH"
+
+# Ensure setup_env has been run (Java check)
+if ! command -v java &> /dev/null; then
+    echo "Java not found. Please run ./setup_env.sh first (or ensure default Java is available)."
+    # We don't exit here strictly if using docker build, but good to have java for simple checks
+    # exit 1 
+fi
+
+echo "Building and starting with Docker (Multi-stage build)..."
+
+# Detect Docker Command
+DOCKER_CMD=""
+if [ -x "/usr/local/bin/docker" ]; then
+    DOCKER_CMD="/usr/local/bin/docker"
+elif [ -x "/usr/bin/docker" ]; then
+    DOCKER_CMD="/usr/bin/docker"
+elif [ -x "/Applications/Docker.app/Contents/Resources/bin/docker" ]; then
+    DOCKER_CMD="/Applications/Docker.app/Contents/Resources/bin/docker"
+elif command -v docker &> /dev/null; then
+    DOCKER_CMD="docker"
+fi
+
+if [ -z "$DOCKER_CMD" ]; then
+    echo "Error: Docker not found in /usr/local/bin, /usr/bin, or PATH."
+    echo "PATH is: $PATH"
+    exit 1
+fi
+
+echo "Using Docker binary: $DOCKER_CMD"
+
+echo "Starting infrastructure and services with Docker Compose..."
+# Check if docker-compose exists
+if command -v docker-compose &> /dev/null; then
+    docker-compose up --build -d
+else
+    # Try docker compose plugin with explicit binary path
+    "$DOCKER_CMD" compose up --build -d
+fi
+
+if [ $? -ne 0 ]; then
+    echo "Docker Compose failed to start!"
+    exit 1
+fi
+
+echo ""
+echo "=================================================="
+echo " Application Started Successfully!"
+echo "=================================================="
+echo "Access the services at:"
+echo " - API Gateway:      http://localhost:8080"
+echo " - Eureka Discovery: http://localhost:8761"
+echo " - Keycloak Auth:    http://localhost:8180"
+echo " - RabbitMQ Admin:   http://localhost:15672 (user: ecochain / pass: ecochain123)"
+echo " - Zipkin Tracing:   http://localhost:9411"
+echo ""
+echo "To stop the application, run:"
+echo "  docker-compose down"
+echo "=================================================="

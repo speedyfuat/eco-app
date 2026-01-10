@@ -1,0 +1,25 @@
+# Common configuration for all services
+# This file is served by the config-server to other services
+
+logging:
+  level:
+    root: INFO
+    com.ecochain: DEBUG
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
+
+spring:
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true

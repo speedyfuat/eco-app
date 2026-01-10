@@ -1,0 +1,19 @@
+{
+  "total_co2e_kg": 31.0000,
+  "calculation_method": "GLEC Framework v3 with Radiative Forcing",
+  "factor_source": "EPA 2024",
+  "uncertainty_percentage": 15.0,
+  "factor_reference_id": "GLEC-AIR-FREIGHT-2024",
+  "formula_used": "Emissions = Weight × Distance × Emission_Factor × RF_Factor (1.901)",
+  "calculated_at": "2026-01-09T14:30:00",
+  "audit_trail": {
+    "weight_kg": 10000,
+    "distance_km": 500,
+    "activity_data": 5000000,
+    "factor_coefficient": 0.000150,
+    "factor_unit": "kg CO2e / ton-km",
+    "vehicle_type": "AIR_FREIGHT",
+    "radiative_forcing_factor": 1.901,
+    "adjustment_applied": "RADIATIVE_FORCING"
+  }
+}

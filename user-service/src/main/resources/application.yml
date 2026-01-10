@@ -1,0 +1,185 @@
+spring:
+  application:
+    name: user-service
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}
+
+  # PostgreSQL Configuration
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/ecochain_users}
+    username: ${SPRING_DATASOURCE_USERNAME:ecochain}
+    password: ${SPRING_DATASOURCE_PASSWORD:ecochain123}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 5
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+      pool-name: UserHikariCP
+
+  # JPA Configuration
+  jpa:
+    hibernate:
+      ddl-auto: validate  # Use Liquibase for schema management
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+        show_sql: ${SHOW_SQL:false}
+        use_sql_comments: true
+        default_schema: public
+        jdbc:
+          batch_size: 20
+          order_inserts: true
+          order_updates: true
+    open-in-view: false
+
+  # Liquibase Configuration
+  liquibase:
+    enabled: true
+    change-log: classpath:db/changelog/db.changelog-master.sql
+    contexts: ${LIQUIBASE_CONTEXTS:prod}
+    default-schema: public
+
+  # Redis Configuration (for caching)
+  redis:
+    host: ${SPRING_REDIS_HOST:localhost}
+    port: ${SPRING_REDIS_PORT:6379}
+    password: ${SPRING_REDIS_PASSWORD:}
+    timeout: 2000ms
+    lettuce:
+      pool:
+        max-active: 8
+        max-idle: 8
+        min-idle: 0
+        max-wait: -1ms
+    cache:
+      time-to-live: 3600000  # 1 hour in milliseconds
+
+  # Cache Configuration
+  cache:
+    type: redis
+    redis:
+      cache-null-values: false
+      key-prefix: "user-service:"
+      use-key-prefix: true
+      time-to-live: 3600000  # 1 hour
+
+  # Cloud Configuration
+  cloud:
+    config:
+      uri: ${CONFIG_SERVER_URI:http://localhost:8888}
+      fail-fast: false
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE:http://localhost:8761/eureka/}
+    enabled: ${EUREKA_CLIENT_ENABLED:true}
+  instance:
+    prefer-ip-address: true
+    hostname: ${HOSTNAME:localhost}
+
+  # RabbitMQ Configuration
+  rabbitmq:
+    host: ${SPRING_RABBITMQ_HOST:localhost}
+    port: ${SPRING_RABBITMQ_PORT:5672}
+    username: ${SPRING_RABBITMQ_USERNAME:ecochain}
+    password: ${SPRING_RABBITMQ_PASSWORD:ecochain123}
+
+server:
+  port: 8082
+  servlet:
+    context-path: /api/users
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: always
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+  tracing:
+    sampling:
+      probability: 0.1
+
+# Logging
+logging:
+  level:
+    com.ecochain: ${LOG_LEVEL:DEBUG}
+    org.hibernate.SQL: ${SHOW_SQL:false}
+    org.hibernate.type.descriptor.sql.BasicBinder: ${SHOW_SQL:false}
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"
+
+# Application-specific configuration
+app:
+  security:
+    jwt:
+      secret: ${JWT_SECRET:defaultSecretKeyChangeInProduction}
+      expiration: ${JWT_EXPIRATION:86400000}  # 24 hours
+    keycloak:
+      enabled: true
+      server-url: ${KEYCLOAK_SERVER_URL:http://localhost:8080/auth}
+      realm: ${KEYCLOAK_REALM:ecochain}
+  audit:
+    enabled: true
+    retention-days: 365
+    async: true
+  validation:
+    password:
+      min-length: 8
+      require-uppercase: true
+      require-lowercase: true
+      require-number: true
+      require-special: true
+    email:
+      regex: "^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$"
+    organization:
+      slug:
+        min-length: 3
+        max-length: 100
+        pattern: "^[a-z0-9-]+$"
+
+---
+spring:
+  config:
+    activate:
+      on-profile: docker
+  datasource:
+    url: jdbc:postgresql://postgres:5432/ecochain_users
+  redis:
+    host: redis
+  rabbitmq:
+    host: rabbitmq
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://discovery-service:8761/eureka/
+  jpa:
+    hibernate:
+      ddl-auto: update
+  liquibase:
+    enabled: false
+
+---
+spring:
+  config:
+    activate:
+      on-profile: test
+  datasource:
+    url: jdbc:postgresql://localhost:5432/ecochain_test_users
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+  liquibase:
+    enabled: false
+  cache:
+    type: none

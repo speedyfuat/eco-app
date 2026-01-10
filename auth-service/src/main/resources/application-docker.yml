@@ -1,0 +1,17 @@
+spring:
+  config:
+    activate:
+      on-profile: docker
+  cloud:
+    eureka:
+      client:
+        service-url:
+          defaultZone: http://discovery-service:8761/eureka/
+  datasource:
+    url: jdbc:postgresql://postgres:5432/ecochain_auth
+  jpa:
+    hibernate:
+      ddl-auto: update
+
+keycloak:
+  server-url: http://keycloak:8080

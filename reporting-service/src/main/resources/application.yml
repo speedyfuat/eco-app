@@ -1,0 +1,39 @@
+spring:
+  application:
+    name: reporting-service
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}
+
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/ecochain_reports}
+    username: ${SPRING_DATASOURCE_USERNAME:ecochain}
+    password: ${SPRING_DATASOURCE_PASSWORD:ecochain123}
+    driver-class-name: org.postgresql.Driver
+  
+  jpa:
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+  
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE:http://localhost:8761/eureka/}
+server:
+  port: 8085
+  servlet:
+    context-path: /api
+
+---
+spring:
+  config:
+    activate:
+      on-profile: docker
+  datasource:
+    url: jdbc:postgresql://postgres:5432/ecochain_reports
+eureka:
+  client:
+    service-url:
+      defaultZone: http://discovery-service:8761/eureka/

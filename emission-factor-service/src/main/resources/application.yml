@@ -1,0 +1,148 @@
+spring:
+  application:
+    name: emission-factor-service
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration
+      - org.springframework.boot.autoconfigure.batch.BatchAutoConfiguration
+
+  # MongoDB Configuration
+  data:
+    mongodb:
+      uri: ${SPRING_DATA_MONGODB_URI:mongodb://localhost:27017/ecochain_emission_factors}
+      auto-index-creation: true
+      database: ${SPRING_DATA_MONGODB_DATABASE:ecochain_emission_factors}
+
+  # Redis Configuration
+  redis:
+    host: ${SPRING_REDIS_HOST:localhost}
+    port: ${SPRING_REDIS_PORT:6379}
+    password: ${SPRING_REDIS_PASSWORD:}
+    timeout: 2000ms
+    lettuce:
+      pool:
+        max-active: 8
+        max-idle: 8
+        min-idle: 0
+        max-wait: -1ms
+    cache:
+      time-to-live: 86400000  # 24 hours in milliseconds
+
+  # Cache Configuration
+  cache:
+    type: redis
+    redis:
+      cache-null-values: false
+      key-prefix: "emission-factor:"
+      use-key-prefix: true
+      time-to-live: 86400000  # 24 hours
+
+  # Cloud Configuration
+  cloud:
+    config:
+      uri: ${CONFIG_SERVER_URI:http://localhost:8888}
+      fail-fast: false
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE:http://localhost:8761/eureka/}
+    enabled: ${EUREKA_CLIENT_ENABLED:true}
+  instance:
+    prefer-ip-address: true
+    hostname: ${HOSTNAME:localhost}
+
+
+  # RabbitMQ Configuration
+  rabbitmq:
+    host: ${SPRING_RABBITMQ_HOST:localhost}
+    port: ${SPRING_RABBITMQ_PORT:5672}
+    username: ${SPRING_RABBITMQ_USERNAME:ecochain}
+    password: ${SPRING_RABBITMQ_PASSWORD:ecochain123}
+
+server:
+  port: 8084
+  servlet:
+    context-path: /api/emission-factors
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: always
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+  tracing:
+    sampling:
+      probability: 0.1
+
+# Logging
+logging:
+  level:
+    com.ecochain: ${LOG_LEVEL:DEBUG}
+    org.springframework.data.mongodb: DEBUG
+    org.springframework.cache: DEBUG
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"
+
+# Application-specific configuration
+app:
+  emission-factor:
+    cache:
+      enabled: true
+      ttl: 86400  # 24 hours
+      max-size: 1000
+    etl:
+      enabled: true
+      cron: "0 0 2 * * ?"  # Run at 2 AM daily
+      batch-size: 1000
+    data-sources:
+      epa:
+        enabled: true
+        url: "https://www.epa.gov/ghgemissions/inventory-us-greenhouse-gas"
+      ademe:
+        enabled: true
+        url: "https://bilans-ges.ademe.fr"
+    validation:
+      min-factor-value: 0.0
+      max-factor-value: 1000000.0
+      required-fields: [factorName, factorValue, unitNumerator, unitDenominator, dataSource]
+
+---
+spring:
+  config:
+    activate:
+      on-profile: docker
+  data:
+    mongodb:
+      uri: mongodb://ecochain:ecochain123@mongodb:27017/ecochain_emission_factors
+  redis:
+    host: redis
+  rabbitmq:
+    host: rabbitmq
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://discovery-service:8761/eureka/
+
+
+---
+spring:
+  config:
+    activate:
+      on-profile: test
+  data:
+    mongodb:
+      uri: mongodb://localhost:27017/ecochain_test_emission_factors
+  redis:
+    host: localhost
+    cache:
+      type: none

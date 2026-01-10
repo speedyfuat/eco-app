@@ -1,0 +1,20 @@
+spring:
+  config:
+    activate:
+      on-profile: docker
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://keycloak:8080/realms/ecochain
+          jwk-set-uri: http://keycloak:8080/realms/ecochain/protocol/openid-connect/certs
+  zipkin:
+    base-url: http://zipkin:9411
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://discovery-service:8761/eureka/
+
+emission-factor-service:
+  url: http://emission-factor-service:8084
