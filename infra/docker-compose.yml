@@ -1,0 +1,313 @@
+services:
+  # Infrastructure Services
+  discovery-service:
+    build:
+      context: ../backend
+      dockerfile: discovery-service/Dockerfile
+    ports:
+      - "8761:8761"
+    networks:
+      - ecochain-network
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:8761/actuator/health" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  config-server:
+    build:
+      context: ../backend
+      dockerfile: config-server/Dockerfile
+    ports:
+      - "8888:8888"
+    environment:
+      - SPRING_PROFILES_ACTIVE=native,docker
+      - EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE=http://discovery-service:8761/eureka/
+      - SPRING_CLOUD_CONFIG_SERVER_NATIVE_SEARCHLOCATIONS=classpath:/config
+    depends_on:
+      - discovery-service
+    networks:
+      - ecochain-network
+
+  api-gateway:
+    build:
+      context: ../backend
+      dockerfile: api-gateway/Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE=http://discovery-service:8761/eureka/
+      - SPRING_DATA_REDIS_HOST=redis
+      - SPRING_DATA_REDIS_PORT=6379
+    volumes:
+      - ../backend/api-gateway/src/main/resources/application.yml:/app/config/application.yml
+    depends_on:
+      discovery-service:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      keycloak:
+        condition: service_started
+    networks:
+      - ecochain-network
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:8080/actuator/health" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  auth-service:
+    build:
+      context: ../backend
+      dockerfile: auth-service/Dockerfile
+    # ports:  <-- REMOVED TO PREVENT DIRECT ACCESS
+    #   - "8081:8081"
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE=http://discovery-service:8761/eureka/
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/ecochain_auth
+      - SPRING_DATASOURCE_USERNAME=${EC_DB_USER}
+      - SPRING_DATASOURCE_PASSWORD=${EC_DB_PASSWORD}
+      - KEYCLOAK_SERVER_URL=http://keycloak:8080
+      - KEYCLOAK_REALM=${KEYCLOAK_REALM}
+      - KEYCLOAK_CLIENT_SECRET=${KEYCLOAK_CLIENT_SECRET}
+      - KEYCLOAK_ADMIN=${KEYCLOAK_ADMIN}
+      - KEYCLOAK_ADMIN_PASSWORD=${KEYCLOAK_ADMIN_PASSWORD}
+    depends_on:
+      discovery-service:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      keycloak:
+        condition: service_started
+    networks:
+      - ecochain-network
+
+  user-service:
+    build:
+      context: ../backend
+      dockerfile: user-service/Dockerfile
+    # ports:  <-- REMOVED TO PREVENT DIRECT ACCESS
+    #   - "8082:8082"
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE=http://discovery-service:8761/eureka/
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/ecochain_users
+      - SPRING_DATASOURCE_USERNAME=${EC_DB_USER}
+      - SPRING_DATASOURCE_PASSWORD=${EC_DB_PASSWORD}
+      - KEYCLOAK_SERVER_URL=http://keycloak:8080
+    depends_on:
+      discovery-service:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    networks:
+      - ecochain-network
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:8082/actuator/health" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  calculation-service:
+    build:
+      context: ../backend
+      dockerfile: calculation-service/Dockerfile
+    # ports:  <-- REMOVED TO PREVENT DIRECT ACCESS
+    #   - "8083:8083"
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE=http://discovery-service:8761/eureka/
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/ecochain
+      - SPRING_DATASOURCE_USERNAME=${EC_DB_USER}
+      - SPRING_DATASOURCE_PASSWORD=${EC_DB_PASSWORD}
+      - SPRING_RABBITMQ_HOST=rabbitmq
+      - SPRING_RABBITMQ_USERNAME=${EC_DB_USER}
+      - SPRING_RABBITMQ_PASSWORD=${EC_DB_PASSWORD}
+    depends_on:
+      discovery-service:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - ecochain-network
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:8083/actuator/health" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  emission-factor-service:
+    build:
+      context: ../backend
+      dockerfile: emission-factor-service/Dockerfile
+    # ports:  <-- REMOVED TO PREVENT DIRECT ACCESS
+    #   - "8084:8084"
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE=http://discovery-service:8761/eureka/
+      - SPRING_CLOUD_CONFIG_ENABLED=false
+      - SPRING_REDIS_HOST=redis
+      - SPRING_DATA_REDIS_HOST=redis
+      - SPRING_DATA_MONGODB_URI=mongodb://${EC_DB_USER}:${EC_DB_PASSWORD}@mongodb:27017/ecochain_emission_factors?authSource=admin
+    depends_on:
+      discovery-service:
+        condition: service_healthy
+      mongodb:
+        condition: service_healthy
+    networks:
+      - ecochain-network
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:8084/actuator/health" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  reporting-service:
+    build:
+      context: ../backend
+      dockerfile: reporting-service/Dockerfile
+    # ports:  <-- REMOVED TO PREVENT DIRECT ACCESS
+    #   - "8085:8085"
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE=http://discovery-service:8761/eureka/
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/ecochain
+      - SPRING_DATASOURCE_USERNAME=${EC_DB_USER}
+      - SPRING_DATASOURCE_PASSWORD=${EC_DB_PASSWORD}
+    depends_on:
+      discovery-service:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    networks:
+      - ecochain-network
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:8085/actuator/health" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Databases
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      - POSTGRES_DB=ecochain
+      - POSTGRES_USER=${EC_DB_USER}
+      - POSTGRES_PASSWORD=${EC_DB_PASSWORD}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ../db/init-scripts:/docker-entrypoint-initdb.d
+    networks:
+      - ecochain-network
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U ${EC_DB_USER}" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  mongodb:
+    image: mongo:7.0
+    environment:
+      - MONGO_INITDB_ROOT_USERNAME=${EC_DB_USER}
+      - MONGO_INITDB_ROOT_PASSWORD=${EC_DB_PASSWORD}
+      - MONGO_INITDB_DATABASE=ecochain_emission_factors
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+      - ../db/mongo-init:/docker-entrypoint-initdb.d
+    networks:
+      - ecochain-network
+    healthcheck:
+      test: [ "CMD", "mongosh", "--eval", "db.adminCommand('ping')" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  redis:
+    image: redis:7.2-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - ecochain-network
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  rabbitmq:
+    image: rabbitmq:3.12-management-alpine
+    environment:
+      - RABBITMQ_DEFAULT_USER=${EC_DB_USER}
+      - RABBITMQ_DEFAULT_PASS=${EC_DB_PASSWORD}
+    # ports:
+    #   - "5672:5672"
+    #   - "15672:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    networks:
+      - ecochain-network
+    healthcheck:
+      test: [ "CMD", "rabbitmq-diagnostics", "-q", "ping" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Authentication
+  keycloak:
+    image: quay.io/keycloak/keycloak:23.0
+    environment:
+      - KEYCLOAK_ADMIN=admin
+      - KEYCLOAK_ADMIN_PASSWORD=admin123 # Keycloak Admin can stay different or use specialized env var
+      - KC_DB=postgres
+      - KC_DB_URL=jdbc:postgresql://postgres:5432/keycloak
+      - KC_DB_USERNAME=${EC_DB_USER}
+      - KC_DB_PASSWORD=${EC_DB_PASSWORD}
+    ports:
+      - "8180:8080"
+    volumes:
+      - ./keycloak:/opt/keycloak/data/import
+    command: [ "start-dev", "--http-port=8080", "--import-realm" ]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - ecochain-network
+
+  # Observability
+  zipkin:
+    image: openzipkin/zipkin:2.24
+    ports:
+      - "9411:9411"
+    environment:
+      - STORAGE_TYPE=mem
+    networks:
+      - ecochain-network
+    healthcheck:
+      test: [ "CMD", "wget", "-q", "--spider", "http://localhost:9411/health" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+volumes:
+  postgres_data:
+  mongodb_data:
+  redis_data:
+  rabbitmq_data:
+
+
+networks:
+  ecochain-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.0.0/16

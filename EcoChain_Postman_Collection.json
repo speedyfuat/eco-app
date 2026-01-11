@@ -2,7 +2,7 @@
     "info": {
         "_postman_id": "ecochain-collection-id-123",
         "name": "EcoChain API Collection",
-        "description": "Comprehensive Postman collection for testing EcoChain microservices.",
+        "description": "Comprehensive Postman collection for testing EcoChain microservices.\n\n## Kullanım:\n1. 'EcoChain Local' environment'ı import edin\n2. İlk olarak 'Register' veya 'Login' çalıştırın\n3. Token otomatik olarak kaydedilecek\n4. Diğer endpoint'leri kullanabilirsiniz",
         "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
     },
     "item": [
@@ -12,11 +12,14 @@
                 {
                     "name": "Register",
                     "request": {
+                        "auth": {
+                            "type": "noauth"
+                        },
                         "method": "POST",
                         "header": [],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n  \"username\": \"testuser_final\",\n  \"password\": \"Password123!\",\n  \"email\": \"test_final@ecochain.com\",\n  \"firstName\": \"Final\",\n  \"lastName\": \"User\"\n}",
+                            "raw": "{\n  \"username\": \"testuser_{{$timestamp}}\",\n  \"password\": \"Password123!\",\n  \"email\": \"test_{{$timestamp}}@ecochain.com\",\n  \"firstName\": \"Test\",\n  \"lastName\": \"User\"\n}",
                             "options": {
                                 "raw": {
                                     "language": "json"
@@ -45,13 +48,22 @@
                             "script": {
                                 "exec": [
                                     "var jsonData = pm.response.json();",
-                                    "pm.environment.set(\"jwt_token\", jsonData.accessToken);"
+                                    "if (jsonData.accessToken) {",
+                                    "    pm.environment.set(\"jwt_token\", jsonData.accessToken);",
+                                    "    pm.environment.set(\"refresh_token\", jsonData.refreshToken);",
+                                    "    console.log(\"✅ Token saved successfully!\");",
+                                    "} else {",
+                                    "    console.log(\"❌ No token in response\");",
+                                    "}"
                                 ],
                                 "type": "text/javascript"
                             }
                         }
                     ],
                     "request": {
+                        "auth": {
+                            "type": "noauth"
+                        },
                         "method": "POST",
                         "header": [],
                         "body": {
@@ -79,12 +91,31 @@
                 },
                 {
                     "name": "Refresh Token",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "var jsonData = pm.response.json();",
+                                    "if (jsonData.accessToken) {",
+                                    "    pm.environment.set(\"jwt_token\", jsonData.accessToken);",
+                                    "    pm.environment.set(\"refresh_token\", jsonData.refreshToken);",
+                                    "    console.log(\"✅ Token refreshed!\");",
+                                    "}"
+                                ],
+                                "type": "text/javascript"
+                            }
+                        }
+                    ],
                     "request": {
+                        "auth": {
+                            "type": "noauth"
+                        },
                         "method": "POST",
                         "header": [],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n  \"refreshToken\": \"<PUT_REFRESH_TOKEN_HERE>\"\n}",
+                            "raw": "{\n  \"refreshToken\": \"{{refresh_token}}\"\n}",
                             "options": {
                                 "raw": {
                                     "language": "json"
@@ -136,7 +167,7 @@
                         "header": [],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n  \"email\": \"updated@ecochain.com\",\n  \"preferredDeafultUnit\": \"kg\"\n}",
+                            "raw": "{\n  \"firstName\": \"UpdatedName\",\n  \"lastName\": \"UpdatedSurname\",\n  \"preferredUnit\": \"kg\"\n}",
                             "options": {
                                 "raw": {
                                     "language": "json"
@@ -163,78 +194,467 @@
             "name": "Emission Factor Service",
             "item": [
                 {
-                    "name": "Search Factors",
-                    "request": {
-                        "method": "GET",
-                        "header": [],
-                        "url": {
-                            "raw": "{{base_url}}/api/emission-factors?region=US&category=Transport",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "api",
-                                "emission-factors"
-                            ],
-                            "query": [
-                                {
-                                    "key": "region",
-                                    "value": "US"
-                                },
-                                {
-                                    "key": "category",
-                                    "value": "Transport"
+                    "name": "Basic Operations",
+                    "item": [
+                        {
+                            "name": "Search Factors",
+                            "request": {
+                                "method": "GET",
+                                "header": [],
+                                "url": {
+                                    "raw": "{{base_url}}/api/emission-factors?category=ELECTRICITY",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "api",
+                                        "emission-factors"
+                                    ],
+                                    "query": [
+                                        {
+                                            "key": "region",
+                                            "value": "TR",
+                                            "disabled": true
+                                        },
+                                        {
+                                            "key": "category",
+                                            "value": "ELECTRICITY"
+                                        },
+                                        {
+                                            "key": "source",
+                                            "value": "IPCC",
+                                            "disabled": true
+                                        }
+                                    ]
                                 }
-                            ]
-                        }
-                    },
-                    "response": []
-                },
-                {
-                    "name": "Get Factor By ID",
-                    "request": {
-                        "method": "GET",
-                        "header": [],
-                        "url": {
-                            "raw": "{{base_url}}/api/emission-factors/{{factor_id}}",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "api",
-                                "emission-factors",
-                                "{{factor_id}}"
-                            ]
-                        }
-                    },
-                    "response": []
-                },
-                {
-                    "name": "Create Factor (Admin)",
-                    "request": {
-                        "method": "POST",
-                        "header": [],
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"factorName\": \"Custom Truck Factor\",\n  \"categoryCode\": \"LOGISTICS\",\n  \"dataSource\": \"CUSTOM\",\n  \"factorValue\": 0.5,\n  \"unitNumerator\": \"kg_co2e\",\n  \"unitDenominator\": \"tkm\",\n  \"region\": \"TR\"\n}",
-                            "options": {
-                                "raw": {
-                                    "language": "json"
+                            },
+                            "event": [
+                                {
+                                    "listen": "test",
+                                    "script": {
+                                        "exec": [
+                                            "var jsonData = pm.response.json();",
+                                            "if (jsonData.length > 0) {",
+                                            "    pm.environment.set(\"factor_id\", jsonData[0].id);",
+                                            "    console.log(\"✅ Factor ID saved: \" + jsonData[0].id);",
+                                            "}"
+                                        ],
+                                        "type": "text/javascript"
+                                    }
                                 }
-                            }
+                            ],
+                            "response": []
                         },
-                        "url": {
-                            "raw": "{{base_url}}/api/emission-factors",
-                            "host": [
-                                "{{base_url}}"
+                        {
+                            "name": "Get Factor By ID",
+                            "request": {
+                                "method": "GET",
+                                "header": [],
+                                "url": {
+                                    "raw": "{{base_url}}/api/emission-factors/{{factor_id}}",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "api",
+                                        "emission-factors",
+                                        "{{factor_id}}"
+                                    ]
+                                }
+                            },
+                            "response": []
+                        },
+                        {
+                            "name": "Create Factor",
+                            "request": {
+                                "method": "POST",
+                                "header": [],
+                                "body": {
+                                    "mode": "raw",
+                                    "raw": "{\n  \"factorName\": \"Custom Transport Factor\",\n  \"categoryCode\": \"TRANSPORT\",\n  \"dataSource\": \"CUSTOM\",\n  \"factorValue\": 0.125,\n  \"unitNumerator\": \"kg_CO2e\",\n  \"unitDenominator\": \"tkm\",\n  \"region\": \"TR\"\n}",
+                                    "options": {
+                                        "raw": {
+                                            "language": "json"
+                                        }
+                                    }
+                                },
+                                "url": {
+                                    "raw": "{{base_url}}/api/emission-factors",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "api",
+                                        "emission-factors"
+                                    ]
+                                }
+                            },
+                            "event": [
+                                {
+                                    "listen": "test",
+                                    "script": {
+                                        "exec": [
+                                            "var jsonData = pm.response.json();",
+                                            "if (jsonData.id) {",
+                                            "    pm.environment.set(\"factor_id\", jsonData.id);",
+                                            "}"
+                                        ],
+                                        "type": "text/javascript"
+                                    }
+                                }
                             ],
-                            "path": [
-                                "api",
-                                "emission-factors"
-                            ]
+                            "response": []
+                        },
+                        {
+                            "name": "Update Factor",
+                            "request": {
+                                "method": "PUT",
+                                "header": [],
+                                "body": {
+                                    "mode": "raw",
+                                    "raw": "{\n  \"factorValue\": 0.150,\n  \"changeReason\": \"Updated factor value based on new data\"\n}",
+                                    "options": {
+                                        "raw": {
+                                            "language": "json"
+                                        }
+                                    }
+                                },
+                                "url": {
+                                    "raw": "{{base_url}}/api/emission-factors/{{factor_id}}",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "api",
+                                        "emission-factors",
+                                        "{{factor_id}}"
+                                    ]
+                                },
+                                "description": "Update an existing emission factor. This creates a new version in history.\n\nOnly include fields you want to update."
+                            },
+                            "response": []
                         }
-                    },
-                    "response": []
+                    ]
+                },
+                {
+                    "name": "Import (NEW)",
+                    "item": [
+                        {
+                            "name": "Import from CSV",
+                            "request": {
+                                "method": "POST",
+                                "header": [],
+                                "body": {
+                                    "mode": "formdata",
+                                    "formdata": [
+                                        {
+                                            "key": "file",
+                                            "type": "file",
+                                            "src": ""
+                                        }
+                                    ]
+                                },
+                                "url": {
+                                    "raw": "{{base_url}}/api/emission-factors/import/csv",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "api",
+                                        "emission-factors",
+                                        "import",
+                                        "csv"
+                                    ]
+                                },
+                                "description": "CSV dosyası ile emisyon faktörü import edin.\n\nGerekli sütunlar:\n- factorName\n- categoryCode\n- factorValue\n- unitNumerator\n- unitDenominator\n\nÖrnek şablon: docs/samples/emission_factors_template.csv"
+                            },
+                            "response": []
+                        },
+                        {
+                            "name": "Import from Excel",
+                            "request": {
+                                "method": "POST",
+                                "header": [],
+                                "body": {
+                                    "mode": "formdata",
+                                    "formdata": [
+                                        {
+                                            "key": "file",
+                                            "type": "file",
+                                            "src": ""
+                                        },
+                                        {
+                                            "key": "sheetName",
+                                            "value": "",
+                                            "type": "text",
+                                            "disabled": true
+                                        }
+                                    ]
+                                },
+                                "url": {
+                                    "raw": "{{base_url}}/api/emission-factors/import/excel",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "api",
+                                        "emission-factors",
+                                        "import",
+                                        "excel"
+                                    ]
+                                },
+                                "description": "Excel (.xlsx) dosyası ile emisyon faktörü import edin.\n\nAlt sayfaları işlemek için sheetName parametresi eklenebilir."
+                            },
+                            "response": []
+                        }
+                    ]
+                },
+                {
+                    "name": "Version Management (NEW)",
+                    "item": [
+                        {
+                            "name": "Get Factor History",
+                            "request": {
+                                "method": "GET",
+                                "header": [],
+                                "url": {
+                                    "raw": "{{base_url}}/api/emission-factors/{{factor_id}}/history",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "api",
+                                        "emission-factors",
+                                        "{{factor_id}}",
+                                        "history"
+                                    ]
+                                },
+                                "description": "Bir emisyon faktörünün tüm versiyon geçmişini görüntüleyin."
+                            },
+                            "response": []
+                        },
+                        {
+                            "name": "Get Specific Version",
+                            "request": {
+                                "method": "GET",
+                                "header": [],
+                                "url": {
+                                    "raw": "{{base_url}}/api/emission-factors/{{factor_id}}/version/1",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "api",
+                                        "emission-factors",
+                                        "{{factor_id}}",
+                                        "version",
+                                        "1"
+                                    ]
+                                },
+                                "description": "Belirli bir versiyondaki faktör değerlerini görüntüleyin."
+                            },
+                            "response": []
+                        },
+                        {
+                            "name": "Compare Versions",
+                            "request": {
+                                "method": "GET",
+                                "header": [],
+                                "url": {
+                                    "raw": "{{base_url}}/api/emission-factors/{{factor_id}}/compare?v1=1&v2=2",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "api",
+                                        "emission-factors",
+                                        "{{factor_id}}",
+                                        "compare"
+                                    ],
+                                    "query": [
+                                        {
+                                            "key": "v1",
+                                            "value": "1"
+                                        },
+                                        {
+                                            "key": "v2",
+                                            "value": "2"
+                                        }
+                                    ]
+                                },
+                                "description": "İki versiyon arasındaki farkları karşılaştırın."
+                            },
+                            "response": []
+                        },
+                        {
+                            "name": "Deprecate Factor",
+                            "request": {
+                                "method": "POST",
+                                "header": [],
+                                "body": {
+                                    "mode": "raw",
+                                    "raw": "{\n  \"replacementFactorId\": null,\n  \"reason\": \"Güncel olmayan veri\"\n}",
+                                    "options": {
+                                        "raw": {
+                                            "language": "json"
+                                        }
+                                    }
+                                },
+                                "url": {
+                                    "raw": "{{base_url}}/api/emission-factors/{{factor_id}}/deprecate",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "api",
+                                        "emission-factors",
+                                        "{{factor_id}}",
+                                        "deprecate"
+                                    ]
+                                },
+                                "description": "Bir faktörü kullanım dışı olarak işaretleyin.\n\nreplacementFactorId ile yerine geçen faktörü belirtebilirsiniz."
+                            },
+                            "response": []
+                        },
+                        {
+                            "name": "Rollback to Version",
+                            "request": {
+                                "method": "POST",
+                                "header": [],
+                                "url": {
+                                    "raw": "{{base_url}}/api/emission-factors/{{factor_id}}/rollback/1?reason=Hatalı güncelleme geri alındı",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "api",
+                                        "emission-factors",
+                                        "{{factor_id}}",
+                                        "rollback",
+                                        "1"
+                                    ],
+                                    "query": [
+                                        {
+                                            "key": "reason",
+                                            "value": "Hatalı güncelleme geri alındı"
+                                        }
+                                    ]
+                                },
+                                "description": "Faktörü önceki bir versiyona geri döndürün."
+                            },
+                            "response": []
+                        }
+                    ]
+                },
+                {
+                    "name": "Sync (NEW)",
+                    "item": [
+                        {
+                            "name": "Sync All Sources",
+                            "request": {
+                                "method": "POST",
+                                "header": [],
+                                "url": {
+                                    "raw": "{{base_url}}/api/emission-factors/sync/all",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "api",
+                                        "emission-factors",
+                                        "sync",
+                                        "all"
+                                    ]
+                                },
+                                "description": "EPA, DEFRA ve IPCC kaynaklarından tüm faktörleri senkronize edin."
+                            },
+                            "response": []
+                        },
+                        {
+                            "name": "Sync from EPA",
+                            "request": {
+                                "method": "POST",
+                                "header": [],
+                                "url": {
+                                    "raw": "{{base_url}}/api/emission-factors/sync/epa",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "api",
+                                        "emission-factors",
+                                        "sync",
+                                        "epa"
+                                    ]
+                                },
+                                "description": "Sadece EPA (ABD Çevre Koruma Ajansı) verilerini senkronize edin."
+                            },
+                            "response": []
+                        },
+                        {
+                            "name": "Sync from DEFRA",
+                            "request": {
+                                "method": "POST",
+                                "header": [],
+                                "url": {
+                                    "raw": "{{base_url}}/api/emission-factors/sync/defra",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "api",
+                                        "emission-factors",
+                                        "sync",
+                                        "defra"
+                                    ]
+                                },
+                                "description": "Sadece DEFRA (UK Çevre Bakanlığı) verilerini senkronize edin."
+                            },
+                            "response": []
+                        },
+                        {
+                            "name": "Sync from IPCC",
+                            "request": {
+                                "method": "POST",
+                                "header": [],
+                                "url": {
+                                    "raw": "{{base_url}}/api/emission-factors/sync/ipcc",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "api",
+                                        "emission-factors",
+                                        "sync",
+                                        "ipcc"
+                                    ]
+                                },
+                                "description": "Sadece IPCC (Hükümetlerarası İklim Değişikliği Paneli) verilerini senkronize edin."
+                            },
+                            "response": []
+                        },
+                        {
+                            "name": "Load Default Factors",
+                            "request": {
+                                "method": "POST",
+                                "header": [],
+                                "url": {
+                                    "raw": "{{base_url}}/api/emission-factors/sync/defaults",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "api",
+                                        "emission-factors",
+                                        "sync",
+                                        "defaults"
+                                    ]
+                                },
+                                "description": "Varsayılan emisyon faktörlerini yükleyin."
+                            },
+                            "response": []
+                        }
+                    ]
                 }
             ]
         },
@@ -248,7 +668,7 @@
                         "header": [],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n  \"weight\": 1000,\n  \"weightUnit\": \"kg\",\n  \"distance\": 500,\n  \"distanceUnit\": \"km\",\n  \"transportMode\": \"road\",\n  \"vehicleType\": \"heavy_truck\"\n}",
+                            "raw": "{\n  \"weight\": 1000,\n  \"distance\": 500,\n  \"transportMode\": \"road\",\n  \"vehicleType\": \"heavy_truck\"\n}",
                             "options": {
                                 "raw": {
                                     "language": "json"
@@ -276,7 +696,7 @@
                         "header": [],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n  \"consumption\": 5000,\n  \"unit\": \"kWh\",\n  \"region\": \"US\",\n  \"energySource\": \"grid_mix\"\n}",
+                            "raw": "{\n  \"consumptionKwh\": 5000,\n  \"region\": \"TR\",\n  \"energySource\": \"grid\"\n}",
                             "options": {
                                 "raw": {
                                     "language": "json"
@@ -304,7 +724,7 @@
                         "header": [],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n  \"materialWeight\": 500,\n  \"materialType\": \"steel\"\n}",
+                            "raw": "{\n  \"spendAmount\": 5000,\n  \"currency\": \"TRY\",\n  \"category\": \"office_supplies\"\n}",
                             "options": {
                                 "raw": {
                                     "language": "json"
@@ -326,41 +746,13 @@
                     "response": []
                 },
                 {
-                    "name": "Calculate Spend",
-                    "request": {
-                        "method": "POST",
-                        "header": [],
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"amount\": 10000,\n  \"currency\": \"USD\",\n  \"merchantCategoryCode\": \"5045\"\n}",
-                            "options": {
-                                "raw": {
-                                    "language": "json"
-                                }
-                            }
-                        },
-                        "url": {
-                            "raw": "{{base_url}}/api/calculations/spend",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "api",
-                                "calculations",
-                                "spend"
-                            ]
-                        }
-                    },
-                    "response": []
-                },
-                {
                     "name": "Batch Calculation",
                     "request": {
                         "method": "POST",
                         "header": [],
                         "body": {
                             "mode": "raw",
-                            "raw": "[\n  {\n    \"type\": \"logistics\",\n    \"data\": { \"weight\": 100, \"distance\": 200, \"mode\": \"road\" }\n  },\n  {\n    \"type\": \"energy\",\n    \"data\": { \"consumption\": 100, \"region\": \"TR\" }\n  }\n]",
+                            "raw": "{\n  \"logistics\": [\n    {\n      \"weight\": 100,\n      \"distance\": 200,\n      \"transportMode\": \"road\",\n      \"vehicleType\": \"truck\"\n    }\n  ],\n  \"energy\": [\n    {\n      \"consumptionKwh\": 100,\n      \"region\": \"TR\",\n      \"energySource\": \"grid\"\n    }\n  ],\n  \"procurement\": []\n}",
                             "options": {
                                 "raw": {
                                     "language": "json"
@@ -393,7 +785,7 @@
                         "header": [],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n  \"name\": \"Q1 Logistics Report\",\n  \"description\": \"First quarter emission analysis\"\n}",
+                            "raw": "{\n  \"name\": \"Q1 2024 Karbon Raporu\",\n  \"description\": \"İlk çeyrek emisyon analizi\"\n}",
                             "options": {
                                 "raw": {
                                     "language": "json"
@@ -401,13 +793,44 @@
                             }
                         },
                         "url": {
-                            "raw": "{{base_url}}/api/reports/api/projects",
+                            "raw": "{{base_url}}/api/projects",
                             "host": [
                                 "{{base_url}}"
                             ],
                             "path": [
                                 "api",
-                                "reports",
+                                "projects"
+                            ]
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "var jsonData = pm.response.json();",
+                                    "if (jsonData.id) {",
+                                    "    pm.environment.set(\"project_id\", jsonData.id);",
+                                    "    console.log(\"✅ Project ID saved: \" + jsonData.id);",
+                                    "}"
+                                ],
+                                "type": "text/javascript"
+                            }
+                        }
+                    ],
+                    "response": []
+                },
+                {
+                    "name": "Get Projects",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/api/projects",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
                                 "api",
                                 "projects"
                             ]
@@ -416,13 +839,32 @@
                     "response": []
                 },
                 {
-                    "name": "Add Log to Project",
+                    "name": "Get Project by ID",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/api/projects/{{project_id}}",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "projects",
+                                "{{project_id}}"
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Add Emission Log to Project",
                     "request": {
                         "method": "POST",
                         "header": [],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n  \"calculationId\": \"calc_12345\",\n  \"co2Equivalent\": 150.5,\n  \"activityType\": \"LOGISTICS\"\n}",
+                            "raw": "{\n  \"totalCo2\": 150.5,\n  \"scope\": \"SCOPE_3\",\n  \"details\": \"Lojistik emisyon kaydı\"\n}",
                             "options": {
                                 "raw": {
                                     "language": "json"
@@ -430,70 +872,15 @@
                             }
                         },
                         "url": {
-                            "raw": "{{base_url}}/api/reports/api/projects/{{project_id}}/logs",
+                            "raw": "{{base_url}}/api/projects/{{project_id}}/logs",
                             "host": [
                                 "{{base_url}}"
                             ],
                             "path": [
-                                "api",
-                                "reports",
                                 "api",
                                 "projects",
                                 "{{project_id}}",
                                 "logs"
-                            ]
-                        }
-                    },
-                    "response": []
-                },
-                {
-                    "name": "Get Project Stats",
-                    "request": {
-                        "method": "GET",
-                        "header": [],
-                        "url": {
-                            "raw": "{{base_url}}/api/reports/api/projects/{{project_id}}/stats",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "api",
-                                "reports",
-                                "api",
-                                "projects",
-                                "{{project_id}}",
-                                "stats"
-                            ]
-                        }
-                    },
-                    "response": []
-                },
-                {
-                    "name": "Export Report",
-                    "request": {
-                        "method": "GET",
-                        "header": [],
-                        "url": {
-                            "raw": "{{base_url}}/api/reports/api/reports/export?projectId={{project_id}}&format=csv",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "api",
-                                "reports",
-                                "api",
-                                "reports",
-                                "export"
-                            ],
-                            "query": [
-                                {
-                                    "key": "projectId",
-                                    "value": "{{project_id}}"
-                                },
-                                {
-                                    "key": "format",
-                                    "value": "csv"
-                                }
                             ]
                         }
                     },
@@ -518,7 +905,10 @@
             "script": {
                 "type": "text/javascript",
                 "exec": [
-                    ""
+                    "// Token yoksa veya boşsa uyarı ver",
+                    "if (!pm.environment.get('jwt_token')) {",
+                    "    console.log('⚠️ Token bulunamadı. Önce Login isteğini çalıştırın.');",
+                    "}"
                 ]
             }
         },
@@ -527,9 +917,19 @@
             "script": {
                 "type": "text/javascript",
                 "exec": [
-                    ""
+                    "// 401 hatası alındığında uyarı",
+                    "if (pm.response.code === 401) {",
+                    "    console.log('❌ 401 Unauthorized - Token süresi dolmuş olabilir. Login isteğini tekrar çalıştırın.');",
+                    "}"
                 ]
             }
+        }
+    ],
+    "variable": [
+        {
+            "key": "base_url",
+            "value": "http://localhost:8080",
+            "type": "string"
         }
     ]
 }

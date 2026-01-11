@@ -1,0 +1,129 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+  
+  zipkin:
+    base-url: http://zipkin:9411
+  sleuth:
+    sampler:
+      probability: 1.0
+
+  redis:
+    host: redis
+    port: 6379
+
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://keycloak:8080/realms/ecochain
+          jwk-set-uri: http://keycloak:8080/realms/ecochain/protocol/openid-connect/certs
+  
+  cloud:
+    gateway:
+      routes:
+        - id: auth-service
+          uri: lb://ecochain-auth-service
+          predicates:
+            - Path=/api/auth/**
+        
+        - id: user-service
+          uri: lb://user-service
+          predicates:
+            - Path=/api/users/**
+        
+        - id: calculation-service
+          uri: lb://ecochain-calculation-service
+          predicates:
+            - Path=/api/calculations/**
+          filters:
+            - RewritePath=/api/calculations/(?<segment>.*), /api/v1/calculate/${segment}
+        
+        - id: emission-factor-service
+          uri: lb://emission-factor-service
+          predicates:
+            - Path=/api/emission-factors/**
+          filters:
+            - RewritePath=/api/emission-factors(?<segment>/?.*), /api/factors${segment}
+        
+        - id: reporting-service-projects
+          uri: lb://reporting-service
+          predicates:
+            - Path=/api/projects/**
+        
+        - id: reporting-service-reports
+          uri: lb://reporting-service
+          predicates:
+            - Path=/api/reports/**
+      
+      httpclient:
+        connect-timeout: 5000
+        response-timeout: 30s
+      discovery:
+        locator:
+          enabled: true
+          lower-case-service-id: true
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://discovery-service:8761/eureka/
+  instance:
+    prefer-ip-address: true
+    lease-renewal-interval-in-seconds: 30
+    lease-expiration-duration-in-seconds: 90
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      auth-service:
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 30s
+        sliding-window-size: 10
+        minimum-number-of-calls: 5
+      user-service:
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 30s
+        sliding-window-size: 10
+        minimum-number-of-calls: 5
+      calculation-service:
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 30s
+        sliding-window-size: 10
+        minimum-number-of-calls: 5
+      emission-factor-service:
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 30s
+        sliding-window-size: 10
+        minimum-number-of-calls: 5
+      reporting-service:
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 30s
+        sliding-window-size: 10
+        minimum-number-of-calls: 5
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "*"
+  endpoint:
+    health:
+      show-details: always
+    gateway:
+      enabled: true
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+
+logging:
+  level:
+
+    org.springframework.cloud.gateway: DEBUG
+    org.springframework.web.reactive: DEBUG
+    org.springframework.security: DEBUG
+    org.springframework.security.oauth2: DEBUG
